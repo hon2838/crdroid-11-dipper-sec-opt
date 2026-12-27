@@ -1,0 +1,23 @@
+From a03f98ecdbd2857f2ad537fff564fec2470fef67 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 12:22:32 +0800
+Subject: [PATCH 3/4] dipper: enable BLK_CGROUP and CFQ_GROUP_IOSCHED for
+ Android blkio cgroup
+
+---
+ arch/arm64/configs/vendor/xiaomi/dipper.config | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/configs/vendor/xiaomi/dipper.config b/arch/arm64/configs/vendor/xiaomi/dipper.config
+index e6a7ec065aaa..c139b9a1beac 100644
+--- a/arch/arm64/configs/vendor/xiaomi/dipper.config
++++ b/arch/arm64/configs/vendor/xiaomi/dipper.config
+@@ -27,3 +27,5 @@ CONFIG_DEFAULT_BBR=y
+ CONFIG_NET_SCH_FQ=y
+ CONFIG_ARM64_LSE_ATOMICS=y
+ # CONFIG_SCHEDSTATS is not set
++CONFIG_BLK_CGROUP=y
++CONFIG_CFQ_GROUP_IOSCHED=y
+-- 
+2.98.0
+

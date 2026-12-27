@@ -1,0 +1,45 @@
+From fd6829cb380d3e49dfea541627e6a2f4850c32c4 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 14:22:35 +0800
+Subject: [PATCH 5/6] sdm845-common: Pass 4 VM/LMKD/SF tuning
+
+Drop unsupported ro.lmk.direct_reclaim_threshold_ms (kernel lacks
+libmemevents support) and relax SF late durations from 6.5/10.0 ms to
+7.5/11.5 ms after Pass 3 regressed HWC/GPU misses.
+
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>
+---
+ product.prop | 1 -
+ system.prop  | 4 ++--
+ 2 files changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/product.prop b/product.prop
+index 47b2136..36260e5 100644
+--- a/product.prop
++++ b/product.prop
+@@ -14,7 +14,6 @@ ro.lmk.use_minfree_levels=false
+ ro.lmk.psi_partial_stall_ms=70
+ ro.lmk.psi_complete_stall_ms=700
+ ro.lmk.swap_free_low_percentage=10
+-ro.lmk.direct_reclaim_threshold_ms=200
+ ro.lmk.log_stats=true
+ 
+ # FUN time
+diff --git a/system.prop b/system.prop
+index 840d81a..64b29e3 100644
+--- a/system.prop
++++ b/system.prop
+@@ -34,8 +34,8 @@ ro.fastbootd.available=true
+ # Graphics
+ debug.sf.auto_latch_unsignaled=0
+ debug.sf.use_phase_offsets_as_durations=1
+-debug.sf.late.sf.duration=6500000
+-debug.sf.late.app.duration=10000000
++debug.sf.late.sf.duration=7500000
++debug.sf.late.app.duration=11500000
+ debug.sf.early.sf.duration=16600000
+ debug.sf.early.app.duration=16600000
+ debug.sf.earlyGl.sf.duration=16600000
+-- 
+2.98.0
+

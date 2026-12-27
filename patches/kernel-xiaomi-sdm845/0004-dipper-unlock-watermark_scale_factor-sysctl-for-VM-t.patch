@@ -1,0 +1,31 @@
+From 7993c33dbb03a09fe0299daefc1720a894c54baa Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 14:22:32 +0800
+Subject: [PATCH 4/4] dipper: unlock watermark_scale_factor sysctl for VM
+ tuning
+
+Qualcomm's .extra2 = &zero hard-locked watermark_scale_factor and made
+init.qcom.power.rc writes return -EINVAL. Allow values up to 1000 so the
+configured watermark_scale_factor=50 takes effect.
+
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>
+---
+ kernel/sysctl.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/sysctl.c b/kernel/sysctl.c
+index 07268cff4b0f..0ca646052fb6 100644
+--- a/kernel/sysctl.c
++++ b/kernel/sysctl.c
+@@ -1650,7 +1650,7 @@ static struct ctl_table vm_table[] = {
+ 		.mode		= 0644,
+ 		.proc_handler	= watermark_scale_factor_sysctl_handler,
+ 		.extra1		= &zero,
+-		.extra2		= &zero,
++		.extra2		= &one_thousand,
+ 	},
+ 	{
+ 		.procname	= "extra_free_kbytes",
+-- 
+2.98.0
+

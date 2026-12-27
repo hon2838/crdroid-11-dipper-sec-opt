@@ -1,0 +1,35 @@
+From 19d3ccb6a3fe632c3dd3954ff18197e3c64f2640 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 11:22:32 +0800
+Subject: [PATCH 3/6] sdm845-common: Migrate SurfaceFlinger to work-duration
+ phase offsets
+
+---
+ system.prop | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/system.prop b/system.prop
+index df37184..4886fed 100644
+--- a/system.prop
++++ b/system.prop
+@@ -33,10 +33,13 @@ ro.fastbootd.available=true
+ 
+ # Graphics
+ debug.sf.auto_latch_unsignaled=0
+-debug.sf.early_app_phase_offset_ns=500000
+-debug.sf.early_gl_app_phase_offset_ns=15000000
+-debug.sf.early_gl_phase_offset_ns=3000000
+-debug.sf.early_phase_offset_ns=500000
++debug.sf.use_phase_offsets_as_durations=1
++debug.sf.late.sf.duration=10500000
++debug.sf.late.app.duration=16600000
++debug.sf.early.sf.duration=16600000
++debug.sf.early.app.duration=16600000
++debug.sf.earlyGl.sf.duration=16600000
++debug.sf.earlyGl.app.duration=16600000
+ debug.sf.enable_hwc_vds=1
+ debug.sf.latch_unsignaled=1
+ persist.demo.hdmirotationlock=false
+-- 
+2.98.0
+

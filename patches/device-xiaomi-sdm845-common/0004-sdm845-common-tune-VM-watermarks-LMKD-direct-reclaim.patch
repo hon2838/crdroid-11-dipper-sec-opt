@@ -1,0 +1,66 @@
+From 4d863e80ad95790e8d635f47cdef20f2b72063bd Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 12:22:34 +0800
+Subject: [PATCH 4/6] sdm845-common: tune VM watermarks, LMKD direct reclaim,
+ and SF late durations
+
+---
+ init/init.qcom.power.rc | 7 +++----
+ product.prop            | 1 +
+ system.prop             | 4 ++--
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/init/init.qcom.power.rc b/init/init.qcom.power.rc
+index c10fe22..2ef612b 100644
+--- a/init/init.qcom.power.rc
++++ b/init/init.qcom.power.rc
+@@ -245,16 +245,15 @@ on enable-low-power
+     write /sys/devices/platform/soc/${ro.boot.bootdevice}/clkgate_enable 1
+     write /sys/devices/platform/soc/${ro.boot.bootdevice}/hibern8_on_idle_enable 1
+ 
+-    write /proc/sys/vm/swappiness 100
+-    write /proc/sys/vm/watermark_scale_factor 1
++    write /proc/sys/vm/swappiness 60
++    write /proc/sys/vm/watermark_scale_factor 50
+ 
+     # Enable PowerHAL hint processing
+     setprop vendor.powerhal.init 1
+ 
+     start vendor.per_proxy
+ 
+-    # ZRAM parameters
+-    write /sys/block/zram0/disksize 1073741824
++    # ZRAM size (3 GB + 512M writeback) is configured in fstab.qcom
+ 
+ on property:sys.boot_completed=1
+     trigger enable-low-power
+diff --git a/product.prop b/product.prop
+index 36260e5..47b2136 100644
+--- a/product.prop
++++ b/product.prop
+@@ -14,6 +14,7 @@ ro.lmk.use_minfree_levels=false
+ ro.lmk.psi_partial_stall_ms=70
+ ro.lmk.psi_complete_stall_ms=700
+ ro.lmk.swap_free_low_percentage=10
++ro.lmk.direct_reclaim_threshold_ms=200
+ ro.lmk.log_stats=true
+ 
+ # FUN time
+diff --git a/system.prop b/system.prop
+index 4886fed..840d81a 100644
+--- a/system.prop
++++ b/system.prop
+@@ -34,8 +34,8 @@ ro.fastbootd.available=true
+ # Graphics
+ debug.sf.auto_latch_unsignaled=0
+ debug.sf.use_phase_offsets_as_durations=1
+-debug.sf.late.sf.duration=10500000
+-debug.sf.late.app.duration=16600000
++debug.sf.late.sf.duration=6500000
++debug.sf.late.app.duration=10000000
+ debug.sf.early.sf.duration=16600000
+ debug.sf.early.app.duration=16600000
+ debug.sf.earlyGl.sf.duration=16600000
+-- 
+2.98.0
+

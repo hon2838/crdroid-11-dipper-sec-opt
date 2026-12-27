@@ -1,0 +1,35 @@
+From e0dc6a05d5aafa3f4ca5bba26c9a6c1e4b0413b2 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 20:09:18 +0800
+Subject: [PATCH 6/6] sdm845-common: enable 64-bit armv8-2a/kryo385 target ISA
+
+Switch only the 64-bit TARGET_ARCH_VARIANT to armv8-2a and
+TARGET_CPU_VARIANT to kryo385 (clang maps this to
+-march=armv8.2-a -mcpu=cortex-a75+nodotprod). Keep the 32-bit
+architecture at armv8-a/generic for the Xiaomi camera HAL.
+
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>
+---
+ BoardConfigCommon.mk | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index ac6a140..6a00bde 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -8,10 +8,10 @@ COMMON_PATH := device/xiaomi/sdm845-common
+ 
+ # Architecture
+ TARGET_ARCH := arm64
+-TARGET_ARCH_VARIANT := armv8-a
++TARGET_ARCH_VARIANT := armv8-2a
+ TARGET_CPU_ABI := arm64-v8a
+ TARGET_CPU_ABI2 :=
+-TARGET_CPU_VARIANT := generic
++TARGET_CPU_VARIANT := kryo385
+ TARGET_CPU_VARIANT_RUNTIME := kryo385
+ 
+ TARGET_2ND_ARCH := arm
+-- 
+2.98.0
+

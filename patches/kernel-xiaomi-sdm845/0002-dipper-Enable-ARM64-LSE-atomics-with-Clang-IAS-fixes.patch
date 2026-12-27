@@ -1,0 +1,61 @@
+From ab8e46e0a0c09610d72d7f33dec8fa8b1ad5bdf3 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 08:31:19 +0800
+Subject: [PATCH 2/4] dipper: Enable ARM64 LSE atomics (with Clang IAS fixes)
+ and disable SCHEDSTATS
+
+---
+ arch/arm64/configs/vendor/xiaomi/dipper.config | 4 +++-
+ arch/arm64/include/asm/lse.h                   | 4 ++--
+ arch/arm64/include/asm/spinlock.h              | 1 +
+ 3 files changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/configs/vendor/xiaomi/dipper.config b/arch/arm64/configs/vendor/xiaomi/dipper.config
+index 74387e32ad65..e6a7ec065aaa 100644
+--- a/arch/arm64/configs/vendor/xiaomi/dipper.config
++++ b/arch/arm64/configs/vendor/xiaomi/dipper.config
+@@ -15,7 +15,7 @@ CONFIG_I2C_BY_DMA=y
+ # CONFIG_TOUCHSCREEN_ATMEL_MXT_T37 is not set
+ # CONFIG_TOUCHSCREEN_ST_DEBUG_FS is not set
+ 
+-# Performance optimizations (ZRAM LZ4 + writeback, deadline I/O, TCP BBR)
++# Performance optimizations (ZRAM LZ4 + writeback, deadline I/O, TCP BBR, LSE atomics)
+ CONFIG_CRYPTO_LZ4=y
+ CONFIG_ZRAM_WRITEBACK=y
+ CONFIG_DEFAULT_DEADLINE=y
+@@ -25,3 +25,5 @@ CONFIG_TCP_CONG_BBR=y
+ CONFIG_DEFAULT_BBR=y
+ # CONFIG_DEFAULT_CUBIC is not set
+ CONFIG_NET_SCH_FQ=y
++CONFIG_ARM64_LSE_ATOMICS=y
++# CONFIG_SCHEDSTATS is not set
+diff --git a/arch/arm64/include/asm/lse.h b/arch/arm64/include/asm/lse.h
+index c5a0d2e8270d..9bb2bfc09980 100644
+--- a/arch/arm64/include/asm/lse.h
++++ b/arch/arm64/include/asm/lse.h
+@@ -16,8 +16,8 @@
+ 
+ #else	/* __ASSEMBLER__ */
+ 
+-#ifdef CONFIG_LTO_CLANG
+-#define __LSE_PREAMBLE	".arch armv8-a+lse\n"
++#if defined(CONFIG_LTO_CLANG) || defined(__clang__)
++#define __LSE_PREAMBLE	".arch_extension lse\n"
+ #else
+ __asm__(".arch_extension	lse");
+ #define __LSE_PREAMBLE
+diff --git a/arch/arm64/include/asm/spinlock.h b/arch/arm64/include/asm/spinlock.h
+index 53c0f5486f4e..b39c24137b02 100644
+--- a/arch/arm64/include/asm/spinlock.h
++++ b/arch/arm64/include/asm/spinlock.h
+@@ -127,6 +127,7 @@ static inline int arch_spin_trylock(arch_spinlock_t *lock)
+ 
+ 	asm volatile(ARM64_LSE_ATOMIC_INSN(
+ 	/* LL/SC */
++	"	prfm	pstl1strm, %2\n"
+ 	"1:	ldaxr	%w0, %2\n"
+ 	"	eor	%w1, %w0, %w0, ror #16\n"
+ 	"	cbnz	%w1, 2f\n"
+-- 
+2.98.0
+

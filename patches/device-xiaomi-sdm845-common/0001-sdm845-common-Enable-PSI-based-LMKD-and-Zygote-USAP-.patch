@@ -1,0 +1,53 @@
+From 40fa40e95ca3ec7bd10a37a1558b8454b3572462 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 07:50:03 +0800
+Subject: [PATCH 1/6] sdm845-common: Enable PSI-based LMKD and Zygote USAP pool
+
+---
+ product.prop | 7 +++++--
+ system.prop  | 3 ++-
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/product.prop b/product.prop
+index 1d59575..36260e5 100644
+--- a/product.prop
++++ b/product.prop
+@@ -1,7 +1,7 @@
+ # IMS
+ ro.telephony.block_binder_thread_on_incoming_calls=false
+ 
+-# LMKD
++# LMKD (PSI-based for 6 GB RAM; kernel CONFIG_PSI=y)
+ ro.lmk.low=1001
+ ro.lmk.medium=800
+ ro.lmk.critical=0
+@@ -10,7 +10,10 @@ ro.lmk.upgrade_pressure=100
+ ro.lmk.downgrade_pressure=100
+ ro.lmk.kill_heaviest_task=true
+ ro.lmk.kill_timeout_ms=100
+-ro.lmk.use_minfree_levels=true
++ro.lmk.use_minfree_levels=false
++ro.lmk.psi_partial_stall_ms=70
++ro.lmk.psi_complete_stall_ms=700
++ro.lmk.swap_free_low_percentage=10
+ ro.lmk.log_stats=true
+ 
+ # FUN time
+diff --git a/system.prop b/system.prop
+index 08ee476..da27168 100644
+--- a/system.prop
++++ b/system.prop
+@@ -24,8 +24,9 @@ ro.vendor.display.ad.hdr_calib_data=/vendor/etc/hdr_config.cfg
+ ro.vendor.display.ad.sdr_calib_data=/vendor/etc/sdr_config.cfg
+ ro.vendor.display.sensortype=2
+ 
+-# Dex2oat
++# Dex2oat & Zygote USAP
+ dalvik.vm.dex2oat64.enabled=true
++dalvik.vm.usap_pool_enabled=true
+ 
+ # fastbootd
+ ro.fastbootd.available=true
+-- 
+2.98.0
+
