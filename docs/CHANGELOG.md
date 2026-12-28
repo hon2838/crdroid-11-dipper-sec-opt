@@ -78,13 +78,27 @@ All builds target `lineage_dipper-bp1a-userdebug` (crDroid 11.17, Android 15, SD
 
 ---
 
-## Pass 5 — 64-bit Userspace ARMv8.2-A / Kryo 385 ISA (2026-12-27)
+## Pass 5 — 64-bit Userspace ARMv8.2-A / Kryo 385 ISA (2026-12-27 — Superseded by Pass 5.1)
 
-- **Device (`0006-sdm845-common-enable-64-bit-armv8-2a-kryo385-target-.patch`):** `TARGET_ARCH_VARIANT := armv8-2a`, `TARGET_CPU_VARIANT := kryo385` (`-march=armv8.2-a -mcpu=cortex-a75+nodotprod`); kept 32-bit `armv8-a`/`generic` and `MALLOC_SVELTE*` unchanged.
-- **Build:** 3h 19m 10s (full 64-bit C/C++ rebuild at `-j6`), VINTF `COMPATIBLE`, `post-timestamp=1798361276`.
-- **ISA verification:** `libc.so` 218 LSE / 0 dotprod, `libhwui.so` 10,229 LSE / 0 dotprod, `surfaceflinger` 6,110 LSE / 0 dotprod.
+- **Device (`0006-sdm845-common-enable-64-bit-armv8-2a-kryo385-target-.patch`):** `TARGET_ARCH_VARIANT := armv8-2a`, `TARGET_CPU_VARIANT := kryo385`; kept 32-bit `armv8-a`/`generic` and `MALLOC_SVELTE*` unchanged.
+- **Known issue (do NOT flash):** Clang 19.0.1 ignored `+nodotprod` when `-march=armv8.2-a` was combined with `-mcpu=cortex-a75+nodotprod`, emitting unconditional `udot` instructions in `libjpeg.so` (causing a `SIGILL` bootloop in `system_server`). Fixed in Pass 5.1 below.
+- **Build:** 3h 19m 10s, VINTF `COMPATIBLE`, `post-timestamp=1798361276`.
 - **Artifacts:**
   - `crDroidAndroid-15.0-20261227-dipper-v11.17.zip`: `fef4fed48bb8c113d0c7c7cd44a9a02c63035a4daf50b8a63ce91be81d60edee`
   - `boot.img`: `89cc2342f686c7d53d97f32164b80c064c4916f85e4e27816b828226260ec61a`
   - `recovery.img`: `0a9e036660e1fa908c8c23c63e9a7db1434062c999ff842237d706dbaf237c5c`
   - `vbmeta.img`: `537e9d8107c718ab3a6fa4a5ccebae442409a6d013cf4217a5144a8a258f8f34`
+
+---
+
+## Pass 5.1 — Clang 19 `kryo385` Dotprod Bug Fix (2026-12-28)
+
+- **Build/Soong (`patches/build-soong/0001-soong-fix-arm64-kryo385-cflags-to-avoid-Clang-19-dot.patch`):** Replaced `-mcpu=cortex-a75+nodotprod` with `-march=armv8.2-a+crypto+crc+fp16+nodotprod` + `-mtune=cortex-a75` in `cc/config/arm64_device.go`.
+- **Build:** 3h 40m 19s (`-j6` + 32 GiB swapfile), VINTF `COMPATIBLE`, `post-timestamp=1798435379`.
+- **Full 1,807-binary `udot`/`sdot` audit:** **0** compiler-emitted `dotprod` instructions across all 1,806 compiled ELF64 binaries (`libjpeg.so` ×3, `libnfc_nci_jni.so`, `libwfds.so` all `0`; `symbols/system/lib64/libinput.so` `0`). Only the 7 runtime-dispatched codec/XNNPACK/Ruy libs and 1 unmodified stock Xiaomi proprietary blob (`vendor/lib64/unnhal-acc-common.so`) contain `udot`/`sdot`.
+- **LSE verification:** `libc.so` LSE=216/dotprod=0, `libhwui.so` LSE=10,229/dotprod=0, `surfaceflinger` LSE=6,110/dotprod=0.
+- **Artifacts:**
+  - `crDroidAndroid-15.0-20261228-dipper-v11.17.zip`: `136bccbab0b0e38d911ea987f2710c7d345c85d2560a3582049d32d0fd424c98`
+  - `boot.img`: `1a8e5dbe875f1e1364a4b64f5c2876d52c0489b0ebd3e19373f5ffb7a76119ad`
+  - `recovery.img`: `d44344cbe7642b60105fb6bedea017c561c315ef04d0a35a8be9dfe5d603f198`
+  - `vbmeta.img`: `e5c8fafd5c2b9556519b782d6439473eaea1907da320b2a803b2db430d7ebd6b`

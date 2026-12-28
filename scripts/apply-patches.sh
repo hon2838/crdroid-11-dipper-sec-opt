@@ -62,4 +62,8 @@ apply_series \
     "$ROM_ROOT/device/xiaomi/sdm845-common" \
     "$REPO_ROOT/patches/device-xiaomi-sdm845-common"
 
-echo "All Pass 1–5 patches applied cleanly."
+apply_series \
+    "$ROM_ROOT/build/soong" \
+    "$REPO_ROOT/patches/build-soong"
+
+echo "All Pass 1–5.1 patches applied cleanly."

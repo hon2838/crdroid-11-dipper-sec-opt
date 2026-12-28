@@ -35,6 +35,7 @@ See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the full audit data and [docs/C
 ├── manifests/
 │   └── dipper.xml                          # Local manifest for crDroid 11 (15.0) dipper
 ├── patches/
+│   ├── build-soong/                        # 1 Apache-2.0 Soong fix (Pass 5.1 Clang 19 dotprod bug)
 │   ├── kernel-xiaomi-sdm845/               # 4 GPL-2.0 kernel patches (Passes 1–4)
 │   └── device-xiaomi-sdm845-common/        # 6 Apache-2.0 device tree patches (Passes 1–5)
 ├── scripts/
@@ -110,7 +111,7 @@ crDroid 11 (`15.0`) ended official security updates at `2026-08-01`, while `Line
 
 ### Step 3 — Apply Performance Optimization Passes 1 → 5
 
-Apply the exact 10 commits (4 kernel + 6 `sdm845-common`) exported from our verified `crdroid-11.17-sec` branches:
+Apply the exact 11 commits (4 kernel + 6 `sdm845-common` + 1 `build/soong`) exported from our verified `crdroid-11.17-sec` branches:
 
 ```bash
 /path/to/this-repo/scripts/apply-patches.sh ~/Android/crdroid-11-dipper
@@ -148,10 +149,13 @@ Live verification after Pass 3 caught three critical things that would have gone
 2. **Unsupported LMKD knob (`patches/device-xiaomi-sdm845-common/0005-*.patch`):** Removed `ro.lmk.direct_reclaim_threshold_ms=200` (requires Linux 5.10+ `libmemevents` BPF).
 3. **SurfaceFlinger late durations (`patches/device-xiaomi-sdm845-common/0005-*.patch`):** Pass 3's `6.5 / 10.0 ms` (16.5 ms) regressed HWC/GPU misses on SDM845 HWC 2.3; relaxing to **`7.5 / 11.5 ms` (19.0 ms)** beat even the pre-Pass 3 HWC miss rate (`+19.1` vs `+23` per 150 s).
 
-#### Pass 5 — 64-bit Userspace ARMv8.2-A / Kryo 385 Target ISA
+#### Pass 5 & 5.1 — 64-bit Userspace ARMv8.2-A / Kryo 385 ISA + Clang 19 Dotprod Bug Fix
 - **Device (`patches/device-xiaomi-sdm845-common/0006-*.patch`):**
-  - `BoardConfigCommon.mk`: upgrades 64-bit `TARGET_ARCH_VARIANT := armv8-2a` and `TARGET_CPU_VARIANT := kryo385` (`-march=armv8.2-a -mcpu=cortex-a75+nodotprod`).
+  - `BoardConfigCommon.mk`: upgrades 64-bit `TARGET_ARCH_VARIANT := armv8-2a` and `TARGET_CPU_VARIANT := kryo385`.
   - Keeps 32-bit `TARGET_2ND_ARCH_VARIANT := armv8-a` / `generic` (halves compile time and leaves Xiaomi's closed-source 32-bit camera HAL untouched) and keeps `MALLOC_SVELTE := true` + `MALLOC_SVELTE_FOR_LIBC32 := true` (on Android 15, `MALLOC_SVELTE := true` selects faster `jemalloc5` with 2 arenas + `tcache` over hardened Scudo).
+- **Critical Soong Fix (`patches/build-soong/0001-*.patch`):**
+  - **Clang 19.0.1 driver bug discovered on Pass 5:** combining `-march=armv8.2-a` with Soong's default `kryo385` flag `-mcpu=cortex-a75+nodotprod` causes Clang 19 to silently **ignore `+nodotprod` and re-enable `__ARM_FEATURE_DOTPROD=1`**, emitting unconditional `udot` instructions in `libjpeg.so` (crashing `system_server` with `SIGILL`), `libnfc_nci_jni.so`, `libwfds.so`, `libinput.so`, and TFLite/XNNPACK libs.
+  - Replacing `-mcpu=cortex-a75+nodotprod` with **`-march=armv8.2-a+crypto+crc+fp16+nodotprod` + `-mtune=cortex-a75`** gives full LSE + CRC32 + Crypto + FP16 + Cortex-A75 scheduling with **0 `__ARM_FEATURE_DOTPROD`**. Verified across **all 1,807 ELF64 binaries** (`scripts/verify-build.sh`).
 
 ---
 
@@ -189,7 +193,7 @@ Live verification after Pass 3 caught three critical things that would have gone
 
 ## Pitfalls & Things NOT to Do on `dipper` (SDM845 / Linux 4.9)
 
-- **Do NOT use `armv8-2a-dotprod` or `cortex-a75`:** Kryo 385 lacks `asimddp` (`dotprod`); use `armv8-2a` + `kryo385` (`-mcpu=cortex-a75+nodotprod`) and verify `0` `udot`/`sdot` instructions with `llvm-objdump`.
+- **Do NOT use `armv8-2a-dotprod`, `cortex-a75`, or unpatched Soong `kryo385` (`-mcpu=cortex-a75+nodotprod`):** Kryo 385 lacks `asimddp` (`dotprod`), and Clang 19.0.1 silently re-enables `__ARM_FEATURE_DOTPROD=1` when `-march=armv8.2-a` is combined with `-mcpu=cortex-a75+nodotprod`. Always apply `patches/build-soong/0001-*.patch` (`-march=armv8.2-a+crypto+crc+fp16+nodotprod -mtune=cortex-a75`) and run the full ELF64 scan in `scripts/verify-build.sh`.
 - **Do NOT mix `phase_offset_ns` props with `debug.sf.use_phase_offsets_as_durations=1`:** triggers `LOG_ALWAYS_FATAL_IF` in `VsyncConfiguration.cpp` and bootloops SurfaceFlinger.
 - **Do NOT disable `CONFIG_SCHED_DEBUG`:** Android VINTF Framework Compatibility Matrix (FCM levels 5 & 6) rejects kernels without `CONFIG_SCHED_DEBUG=y`.
 - **Do NOT set `ro.vendor.iocgrp.config=1`:** Android 15's native `init.rc` already mounts `/dev/blkio` once `CONFIG_BLK_CGROUP=y` is enabled; setting QCOM's legacy prop causes a conflicting double-mount (`/dev/blkio/bg`).

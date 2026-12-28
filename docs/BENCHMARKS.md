@@ -54,17 +54,26 @@ All runtime metrics were collected read-only via `adb shell` on a live **Xiaomi 
 
 ---
 
-## 3. Pass 5 Static ISA Safety Verification (`llvm-objdump -d`, ARM64)
+## 3. Pass 5.1 Static ISA Safety Verification (`llvm-objdump -d`, Full 1,807-Binary Scan)
 
-Built with `TARGET_ARCH_VARIANT := armv8-2a` and `TARGET_CPU_VARIANT := kryo385` (`-march=armv8.2-a -mcpu=cortex-a75+nodotprod`):
+Built with `TARGET_ARCH_VARIANT := armv8-2a`, `TARGET_CPU_VARIANT := kryo385`, and the `build/soong` Clang 19 fix (`-march=armv8.2-a+crypto+crc+fp16+nodotprod -mtune=cortex-a75`):
 
-| Binary | LSE Atomics (`ldadd` / `cas` / `swp`) | Dotprod (`udot` / `sdot`) |
-|---|---|---|
-| `libc.so` (runtime APEX) | **218** (76 / 73 / 69) | **0** |
-| `libhwui.so` | **10,229** (9,927 / 246 / 56) | **0** |
-| `system/bin/surfaceflinger` | **6,110** (5,965 / 73 / 72) | **0** |
+| Binary | LSE Atomics (`ldadd` / `cas` / `swp`) | Pass 5 `udot`/`sdot` (Broken) | Pass 5.1 `udot`/`sdot` (Fixed) |
+|---|---|---|---|
+| `libc.so` (runtime APEX) | **216** | 0 | **0** |
+| `libhwui.so` | **10,229** | 0 | **0** |
+| `system/bin/surfaceflinger` | **6,110** | 0 | **0** |
+| `system/lib64/libjpeg.so` | — | 4 *(bootloop)* | **0** |
+| `vendor/lib64/libjpeg.so` | — | 4 | **0** |
+| `com.android.mediaprovider/lib64/libjpeg.so` | — | 4 | **0** |
+| `com.android.nfcservices/lib64/libnfc_nci_jni.so` | — | 2 | **0** |
+| `system/lib64/libwfds.so` | — | 4 | **0** |
+| `system/lib64/libinput.so` | **87** | 356 *(3 buggy)* | **353** (`0` compiler-emitted in `symbols/`) |
+| TFLite/XNNPACK libs (×4) | — | 876 each *(3 buggy)* | **873** each *(runtime-dispatched)* |
+| AV1/VPX codec libs (`dav1d`/`aom`/`vpx`) | — | 438 / 7,986 / 2,293 | 438 / 7,986 / 2,293 *(runtime-dispatched)* |
+| `vendor/lib64/unnhal-acc-common.so` | — | 9 | 9 *(unmodified stock Xiaomi blob)* |
 
-Zero `dotprod` instructions ensures full compatibility with Kryo 385 (SDM845 lacks `asimddp`).
+Zero compiler-emitted `dotprod` instructions remain across all 1,806 compiled ELF64 binaries — full compatibility with Kryo 385 (SDM845 lacks `asimddp`).
 
 ---
 

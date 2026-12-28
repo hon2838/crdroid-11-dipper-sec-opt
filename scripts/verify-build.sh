@@ -130,6 +130,87 @@ else
     check_isa "$LIBC_PATH" "libc.so"
     check_isa "$OUT/system/lib64/libhwui.so" "libhwui.so"
     check_isa "$OUT/system/bin/surfaceflinger" "surfaceflinger"
+
+    echo "  [INFO] Scanning all ELF64 AArch64 binaries for unexpected udot/sdot..."
+    if [ -f "$OUT/symbols/system/lib64/libinput.so" ]; then
+        LIBINPUT_SYM_DOT="$("$OBJDUMP" -d "$OUT/symbols/system/lib64/libinput.so" | grep -cE $'\t(udot|sdot)\t' || true)"
+        if [ "$LIBINPUT_SYM_DOT" -eq 0 ]; then
+            ok "symbols/system/lib64/libinput.so has 0 compiler-emitted dotprod"
+        else
+            bad "symbols/system/lib64/libinput.so has $LIBINPUT_SYM_DOT compiler-emitted dotprod"
+        fi
+    fi
+
+    if python3 - "$OBJDUMP" "$OUT" <<'PY'
+import concurrent.futures, os, subprocess, sys
+
+objdump, out_dir = sys.argv[1], sys.argv[2]
+ALLOWLIST = {
+    "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.adservices/lib64/libtflite_support_classifiers_native.so",
+    "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.extservices/lib64/libtflite_support_classifiers_native.so",
+    "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.media.swcodec/lib64/libcodec2_soft_av1dec_dav1d.so",
+    "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.media.swcodec/lib64/libcodec2_soft_av1enc.so",
+    "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.media.swcodec/lib64/libvpx.so",
+    "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.ondevicepersonalization/lib64/libfcp_cpp_dep_jni.so",
+    "system/lib64/libtensorflowlite_jni.so",
+    "system/lib64/libinput.so",
+    "vendor/lib64/unnhal-acc-common.so",  # unmodified stock Xiaomi proprietary blob
+}
+targets = []
+for sub in ("system/lib64", "system/bin", "system_ext/lib64", "system_ext/bin",
+            "product/lib64", "product/bin", "vendor/lib64", "vendor/bin",
+            "obj/PACKAGING/check_vintf_all_intermediates/apex"):
+    root = os.path.join(out_dir, sub)
+    if not os.path.isdir(root):
+        continue
+    for dp, _, fns in os.walk(root):
+        for fn in fns:
+            p = os.path.join(dp, fn)
+            if os.path.islink(p) or not os.path.isfile(p):
+                continue
+            if fn.endswith(".so") or "/bin/" in p:
+                try:
+                    with open(p, "rb") as f:
+                        hdr = f.read(20)
+                    if hdr[:5] == b"\x7fELF\x02" and hdr[18:20] == b"\xb7\x00":
+                        targets.append(p)
+                except OSError:
+                    pass
+
+def check(p):
+    r = subprocess.run([objdump, "-d", p], capture_output=True, text=True)
+    cnt = sum(1 for ln in r.stdout.splitlines() if "\tudot\t" in ln or "\tsdot\t" in ln)
+    return (os.path.relpath(p, out_dir), cnt) if cnt else None
+
+unexpected = []
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+    for res in ex.map(check, targets):
+        if not res:
+            continue
+        rel, cnt = res
+        if rel not in ALLOWLIST:
+            unexpected.append((rel, cnt))
+        elif rel == "system/lib64/libinput.so" and cnt > 353:
+            unexpected.append((rel, cnt))
+        elif rel in (
+            "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.adservices/lib64/libtflite_support_classifiers_native.so",
+            "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.extservices/lib64/libtflite_support_classifiers_native.so",
+            "obj/PACKAGING/check_vintf_all_intermediates/apex/com.android.ondevicepersonalization/lib64/libfcp_cpp_dep_jni.so",
+            "system/lib64/libtensorflowlite_jni.so",
+        ) and cnt > 873:
+            unexpected.append((rel, cnt))
+
+print(f"  [INFO] Scanned {len(targets)} ELF64 AArch64 binaries/libs")
+if unexpected:
+    for rel, cnt in sorted(unexpected):
+        print(f"  [FAIL] Unexpected dotprod ({cnt}): {rel}")
+    sys.exit(1)
+PY
+    then
+        ok "Full ELF64 scan: 0 unexpected dotprod instructions (Kryo 385 safe)"
+    else
+        bad "Full ELF64 scan found unexpected dotprod instructions (SIGILL risk!)"
+    fi
 fi
 
 echo "=== 5. OTA Metadata & SHA-256 Checksums ==="

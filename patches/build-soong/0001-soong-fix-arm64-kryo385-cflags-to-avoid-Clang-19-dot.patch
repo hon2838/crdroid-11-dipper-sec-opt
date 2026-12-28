@@ -1,0 +1,31 @@
+From 5ea288e35634de007a737012949d207ff1165278 Mon Sep 17 00:00:00 2001
+From: HON JUN YOON <50094669+hon2838@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 17:06:28 +0800
+Subject: [PATCH] soong: fix arm64 kryo385 cflags to avoid Clang 19 dotprod bug
+
+---
+ cc/config/arm64_device.go | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/cc/config/arm64_device.go b/cc/config/arm64_device.go
+index 9c5d82481..432a623ac 100644
+--- a/cc/config/arm64_device.go
++++ b/cc/config/arm64_device.go
+@@ -84,9 +84,11 @@ var (
+ 			"-mcpu=kryo",
+ 		},
+ 		"kryo385": []string{
+-			// Use cortex-a75 because kryo385 is not supported in GCC/clang.
+-			// kryo385 does not support dot product feature.
+-			"-mcpu=cortex-a75+nodotprod",
++			// Use cortex-a75 tuning because kryo385 is not supported in GCC/clang,
++			// and avoid -mcpu=cortex-a75+nodotprod combined with -march=armv8.2-a,
++			// which triggers a Clang 19 bug that re-enables +dotprod (SIGILL on SDM845).
++			"-march=armv8.2-a+crypto+crc+fp16+nodotprod",
++			"-mtune=cortex-a75",
+ 		},
+ 		"exynos-m1": []string{
+ 			"-mcpu=exynos-m1",
+-- 
+2.98.0
+
