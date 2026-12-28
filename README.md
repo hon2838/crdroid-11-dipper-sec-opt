@@ -64,6 +64,10 @@ Full comparison (including the heavier multi-app AC-charging-throttled Pass 5.1-
 
 ---
 
+## Downloads
+
+- **Latest Release (`v11.17-20261228` / Pass 5.1):** [Download from GitHub Releases](https://github.com/hon2838/crdroid-11-dipper-sec-opt/releases/latest) (`crDroidAndroid-15.0-20261228-dipper-v11.17.zip`, `boot.img`, `recovery.img`, `vbmeta.img`, `SHA256SUMS.txt`).
+
 ## Flashing & Checksums (`20261228` / Pass 5.1)
 
 - **Coming from official crDroid / another ROM (different signing key):** **clean flash** (format `/data`).
