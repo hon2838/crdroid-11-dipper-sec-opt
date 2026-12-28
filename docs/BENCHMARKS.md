@@ -77,7 +77,40 @@ Zero compiler-emitted `dotprod` instructions remain across all 1,806 compiled EL
 
 ---
 
-## 4. Optional Zero-Rebuild Runtime Observations
+## 4. Pass 5.1 Live Verification & Comparison (vs Pass 4)
+
+Verified live on Xiaomi Mi 8 (`dipper`) running `ro.build.date.utc=1798435379` (security patch `2026-12-01`, SELinux `Enforcing`):
+
+- **Stability:** **0** crashes (`logcat -b crash -d`), **0** `SIGILL` / `Illegal instruction` / `Fatal signal 4`, **0** `libjpeg` / `camera.provider` errors, Camera (`org.lineageos.aperture`) clean (`778` frames, **4.24%** jank, p95 23 / p99 89 ms; 6 camera devices), hardware H.264 encoder (`OMX.qcom.video.encoder.avc`) verified for FHD 1080p and UHD 4K, Normal/DMA watermarks intact (`5,044` / `2,163` pages), `0` `/dev/blkio` errors, settled UFS latency **2 ms**.
+- **Thermal/charging note:** Both Pass 5.1 windows ran while AC-charging at ~98% (`41–42 °C` battery), which triggered `ThermalEngine` battery mitigation capping CPU4 to **1.84–2.09 GHz** (vs Pass 4 uncharged at **2.80 GHz** in 32/50 samples).
+
+| Metric | Pass 4 (`7.5/11.5 ms`, `armv8-a`) | Pass 5.1-A (Instagram, 188 s, `1.84 GHz` cap) | Pass 5.1-B (multi-app, 190 s, `1.84–2.09 GHz` cap) |
+|---|---:|---:|---:|
+| **SF HWC missed / 150 s** | +19.1 | **+5.6** | +27.6 |
+| **SF GPU missed / 150 s** | +3.2 | **+0.8** | +3.2 |
+| **SystemUI jank / p95 / p99** | 5.79% / 22 / 32 ms | **3.49% / 10 / 26 ms** | 7.17% / 23 / 69 ms |
+| **Launcher jank / p95 / p99** | 2.50% / 16 / 23 ms (+9 missed) | **0.00% / 5 / 6 ms (+0 missed)** | 2.93% / 19 / 44 ms (+12 missed) |
+| **Instagram jank / p95 / p99** | 7.26% / 23 / 77 ms\* | **2.57% / 20 / 34 ms** (+53 missed) | Background only |
+| **Facebook jank / p95 / p99** | 7.02% / 25 / 85 ms (+28 missed) | Not sampled | 15.80% / 22 / 109 ms\*\* |
+| **Camera jank / p95 / p99** | — | Not sampled | **4.24% / 23 / 89 ms** (778 frames) |
+| **`allocstall_normal` / `movable`** | +33 / +30 | **0 / 0** | +261 / +70 |
+| **`pgscan_direct` / `pgsteal_direct`** | +4,428 / +3,964 | **0 / 0** | +27,332 / +22,283 |
+| **`pgscan_kswapd` / `pgsteal_kswapd`** | +2,311,308 / +1,828,106 | +63,689 / +53,945 | +1,105,657 / +857,922 |
+| **`workingset_refault`** | +1,321,054 | +63,089 | **+543,431** |
+| **`pswpout`** | +152,995 | +1,691 | +57,294 |
+| **`MemFree` range** | 82–323 MB | 84–403 MB | 59–375 MB |
+| **`SwapUsed` range** | 626–848 MB | 705–713 MB | 729–848 MB |
+| **`kswapd0` peak CPU** | 48.2% | not in top-12 | **6.6%** |
+| **LMKD kills in-window** | 0 | **0** | 2 *(cached/WebView)* |
+| **CPU4 max frequency** | `2.80 GHz` ×32, `2.32 GHz` ×16 | `1.84 GHz` ×50 | `2.09 GHz` ×12, `1.84 GHz` ×36 |
+| **Battery temp range** | 32–35 °C | 41–42 °C | 42 °C |
+
+\* Pass 4 Instagram included process launch; Pass 5.1-A is a warm active T0→T1 delta.
+\*\* Pass 5.1-B Facebook was not running at T0, so its stats include cold launch startup (not apples-to-apples with Pass 4's warm delta).
+
+---
+
+## 5. Optional Zero-Rebuild Runtime Observations
 
 - Disabling window blurs (`settings put global disable_window_blurs 1`) noticeably reduces SystemUI GPU load on Adreno 630.
 - Running `cmd package bg-dexopt-job` post-restore improved arm64 compilation counts (`speed`: 25→44, `speed-profile`: 73→85, `verify`: 160→131).

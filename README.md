@@ -19,10 +19,11 @@ Reproducible build guide, patch series, helper scripts, and live hardware verifi
 | Active Direct Reclaim (`allocstall` / `pgscan_direct`) | `+252/+241` / `+46,636` (Pass 3 active) | **`+33/+30` / `+4,428`** (~8–10× reduction under heavier 6-app load) |
 | LMKD Background Kill Storms | 13 boot + ongoing `low watermark` kills (Pass 3) | **0 kills** across boot, active window, and post-window |
 | `/dev/blkio` `libprocessgroup` Errors | 44 warnings per boot | **0 errors** (native Android `/dev/blkio` mount via `CONFIG_BLK_CGROUP=y`) |
-| SurfaceFlinger Late Work Budget | `10.5 / 16.6 ms` (27.1 ms) | **`7.5 / 11.5 ms` (19.0 ms)**; HWC misses **`+19.1/150 s`** (vs `+23` baseline and `+29` Pass 3) |
-| Kernel & 64-bit Userspace ISA | `armv8-a` / `generic` (LL/SC atomics) | **ARMv8.2-A LSE + `kryo385`** (`10,229` LSE in `libhwui.so`, `6,110` in `surfaceflinger`, `218` in `libc.so`, `0` dotprod) |
+| SurfaceFlinger Late Work Budget | `10.5 / 16.6 ms` (27.1 ms) | **`7.5 / 11.5 ms` (19.0 ms)**; Pass 4 `+19.1 HWC`, Pass 5.1-A **`+5.6 HWC / +0.8 GPU`** per 150 s |
+| Kernel & 64-bit Userspace ISA | `armv8-a` / `generic` (LL/SC atomics) | **ARMv8.2-A LSE + `kryo385`** (`10,229` LSE in `libhwui.so`, `6,110` in `surfaceflinger`, `216` in `libc.so`, `0` compiler-emitted dotprod) |
+| Live UI Frame Jank (Pass 5.1-A, `1.84 GHz` cap) | SystemUI `3.06–5.79%`, Launcher `2.50–5.95%` | **Instagram `2.57%`** (p95 20 / p99 34 ms), **Launcher `0.00%`** (p99 6 ms), **SystemUI `3.49%`** (p95 10 / p99 26 ms) |
 | ZRAM / UFS / TCP Stack | LZO fallback, CFQ on UFS, CUBIC | **LZ4 + 3 GB ZRAM + 512M writeback**, **deadline** (1–2 ms latency), **TCP BBR + FQ** |
-| Stability & Security | — | SELinux **Enforcing**, VINTF **COMPATIBLE**, **0** crashes |
+| Stability & Security | — | SELinux **Enforcing**, VINTF **COMPATIBLE**, **0** crashes / **0** `SIGILL`, Camera & video verified |
 
 See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the full audit data and [docs/CHANGELOG.md](docs/CHANGELOG.md) for every pass's artifacts and SHA-256 hashes.
 
